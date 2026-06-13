@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  email        String      @unique
+  passwordHash String      @map("password_hash")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  recordings   Recording[]
+
+  @@map("users")
+}
+
+model Recording {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  title      String
+  storageKey String?  @map("storage_key")
+  url        String?
+  isPublic   Boolean  @default(true) @map("is_public")
+  duration   Int      @default(0)
+  sizeBytes  BigInt   @default(0) @map("size_bytes")
+  mimeType   String   @default("video/webm") @map("mime_type")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("recordings")
+}
